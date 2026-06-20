@@ -30,25 +30,12 @@ function initApp() {
 
 // Cargar Jurisdicciones en los selects del DOM
 function populateJurisdicciones() {
-  const calcSelect = document.getElementById("jurisdiccion");
   const consultSelect = document.getElementById("consult-jurisdiccion");
   const editSelect = document.getElementById("edit-jurisdiccion");
 
   // Limpiar selects
-  calcSelect.innerHTML = "";
   consultSelect.innerHTML = "";
   editSelect.innerHTML = "";
-
-  // Filtrar provinciales para el calculador (ya que Nación va por ámbito nacional)
-  const provinciales = JURISDICCIONES.filter(j => !j.esNacional);
-
-  // Llenar select del calculador
-  provinciales.forEach(j => {
-    const opt = document.createElement("option");
-    opt.value = j.id;
-    opt.textContent = j.nombre;
-    calcSelect.appendChild(opt);
-  });
 
   // Llenar select de consulta y editor (incluyendo Nación)
   JURISDICCIONES.forEach(j => {
@@ -93,15 +80,36 @@ function setupCalculatorForm() {
   const ambitoNacional = document.getElementById("ambito-nacional");
   const ambitoProvincial = document.getElementById("ambito-provincial");
   const jurisdiccionWrapper = document.getElementById("jurisdiccion-wrapper");
+  const calcSelect = document.getElementById("jurisdiccion");
+
+  // Función para actualizar el estado del selector según el ámbito
+  const updateAmbitoState = () => {
+    if (ambitoNacional.checked) {
+      jurisdiccionWrapper.classList.add("disabled-group");
+      calcSelect.disabled = true;
+      calcSelect.innerHTML = `<option value="arca">Nación (ARCA - ex AFIP)</option>`;
+    } else {
+      jurisdiccionWrapper.classList.remove("disabled-group");
+      calcSelect.disabled = false;
+      calcSelect.innerHTML = "";
+      
+      // Cargar provincias
+      const provinciales = JURISDICCIONES.filter(j => !j.esNacional);
+      provinciales.forEach(j => {
+        const opt = document.createElement("option");
+        opt.value = j.id;
+        opt.textContent = j.nombre;
+        calcSelect.appendChild(opt);
+      });
+    }
+  };
 
   // Escuchar cambios de ámbito (Nacional / Provincial)
-  ambitoNacional.addEventListener("change", () => {
-    jurisdiccionWrapper.style.display = "none";
-  });
+  ambitoNacional.addEventListener("change", updateAmbitoState);
+  ambitoProvincial.addEventListener("change", updateAmbitoState);
 
-  ambitoProvincial.addEventListener("change", () => {
-    jurisdiccionWrapper.style.display = "block";
-  });
+  // Inicializar estado
+  updateAmbitoState();
 
   // Procesar cálculo al enviar el formulario
   form.addEventListener("submit", (e) => {
